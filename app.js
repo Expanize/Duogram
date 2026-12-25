@@ -104,7 +104,7 @@ $('tf').onclick=()=>pick(1);$('tx').onclick=()=>pick(2);
 // Installed on an iPhone Duo, the page is often told it is shorter than the screen after a rotation or an app switch,
 // and screen.width/height can describe the other display. The width is right, and each display has fixed proportions
 // (inner 2670 x 1878 px, outer 2034 x 1398 px), so the true height follows from the width.
-const VER=9,INNER=2670/1878,OUTER=2034/1398,root=document.documentElement,app=()=>navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;
+const VER=10,INNER=2670/1878,OUTER=2034/1398,root=document.documentElement,app=()=>navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;
 const duo=()=>{const r=Math.max(screen.width,screen.height)/Math.min(screen.width,screen.height);return Math.abs(r-INNER)<.01||Math.abs(r-OUTER)<.01};
 const tall=()=>{const w=innerWidth,h=innerHeight;let full=h;
  if(app()&&duo()){const r=Math.min(w,h)<500?OUTER:INNER,x=Math.round(w>h?w/r:w*r);if(x-h>20&&x-h<=170)full=x}
