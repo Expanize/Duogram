@@ -67,7 +67,7 @@ $('sizes').onclick=e=>{const n=e.target.dataset.n;if(n)endless(+n)};
 /* ---------- game ---------- */
 let cur=null,tool=1,L=null,stroke=null,tipd=null,kb=null,anim=new Map(),raf=0,winAt=0,T={};
 const cv=$('cv'),ctx=cv.getContext('2d'),calm=matchMedia('(prefers-reduced-motion:reduce)');
-const theme=()=>{const p=document.createElement('i');B.append(p);for(const k of['tile','tile2','fill','grout','mark','hot','ink','dim','card'])p.style.color=`var(--${k})`,T[k]=getComputedStyle(p).color;p.remove()};
+const theme=()=>{const p=document.createElement('i');B.append(p);for(const k of['tile','tile2','fill','grout','rule','mark','hot','ink','dim','card'])p.style.color=`var(--${k})`,T[k]=getComputedStyle(p).color;p.remove()};
 const lineOf=(q,i,g=cur.g)=>Array.from({length:cur.n},(_,j)=>g[q?j*cur.n+i:i*cur.n+j]);
 const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
 // Which clues are settled, reading in from both ends until the first unknown tile.
@@ -97,7 +97,7 @@ $('tf').onclick=()=>pick(1);$('tx').onclick=()=>pick(2);
 // Installed on iPhone, the page can come back from the background believing it is shorter than the screen.
 // Take the tallest height known to be right for this width: what the page has now, what the screen says,
 // or what the page had before at this width. Then let the game draw past the short page instead of being cut off.
-const VER=4,HK='duogram-heights',root=document.documentElement,app=()=>navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;
+const VER=5,HK='duogram-heights',root=document.documentElement,app=()=>navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;
 let seen={},nudged=0;try{seen=JSON.parse(localStorage.getItem(HK)||'{}')}catch{}
 const tall=()=>{const w=innerWidth,now=Math.max(innerHeight,Math.round(root.getBoundingClientRect().height));let h=now;
  if(app()){const a=screen.width,b=screen.height;for(const x of[Math.abs(w-a)<4?b:0,Math.abs(w-b)<4?a:0,seen[w]||0])if(x>h&&x-now<=160)h=x;
@@ -138,9 +138,11 @@ const draw=()=>{raf=0;if(!cur||!L)return;const {c,f,gw,gh,w,h,d}=L,n=cur.n,now=p
    for(let k=L2.length-1;k>=0;k--){const v=L2[k],ww=(v>9?1.28:.68)*f+f*.36;ctx.font=`${o[k]?400:700} ${f}px Rubik,ui-rounded,system-ui,sans-serif`;ctx.fillStyle=bad?'#2a0d05':on?T.card:T.ink;ctx.globalAlpha=o[k]&&!bad?.38:1;
     if(q){ctx.fillText(v,gw+i*c+c/2,at-f*.58+1);at-=f*1.16}else{ctx.fillText(v,at-ww/2+f*.18,gh+i*c+c/2+1);at-=ww}ctx.globalAlpha=1}}}
  ctx.fillStyle=T.grout;rr(gw-2,gh-2,n*c+4,n*c+4,8);ctx.fill();
- const r=Math.min(6,c*.17);
+ const r=Math.min(6,c*.17),five=cur.over?.7:Math.max(1.9,c*.065);
+ // Every fifth line: wider, and in its own colour so blocks of five can be counted at a glance.
+ if(!cur.over){ctx.fillStyle=T.rule;const t=five*2-.8;for(let k=5;k<n;k+=5){ctx.fillRect(gw+k*c-t/2,gh-2,t,n*c+4);ctx.fillRect(gw-2,gh+k*c-t/2,n*c+4,t)}}
  for(let i=0;i<n*n;i++){const X=i%n,Y=i/n|0;let v=g[i];if(stroke&&stroke.set.has(i))v=stroke.to;
-  const l=X%5===0&&X?2.4:.7,t=Y%5===0&&Y?2.4:.7,x=gw+X*c+l,y=gh+Y*c+t,W=c-l-.7,H=c-t-.7;
+  const l=X%5===0&&X?five:.7,t=Y%5===0&&Y?five:.7,x=gw+X*c+l,y=gh+Y*c+t,W=c-l-(X%5===4&&X<n-1?five:.7),H=c-t-(Y%5===4&&Y<n-1?five:.7);
   if(cur.over){const e=(now-winAt-(X+Y)*(620/n))/260,k=calm.matches?1:Math.max(0,Math.min(1,e));if(k<1)more=true;
    ctx.fillStyle=v===1&&k<.5?T.fill:k<.5?T.tile:p.col[i]||T.tile;const s=Math.abs(Math.cos(k*Math.PI));rr(x+W*(1-s)/2,y,Math.max(.1,W*s),H,r);ctx.fill();
    ctx.fillStyle='#ffffff2e';rr(x+W*(1-s)/2,y,Math.max(.1,W*s),H*.2,r);ctx.fill();continue}
