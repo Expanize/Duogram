@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Duogram</title>
+<meta name="description" content="A nonogram puzzle game laid out for the iPhone Duo, folded and unfolded.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Duogram">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#078099">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<style>
+@font-face{font-family:Rubik;src:url(rubik.woff2) format("woff2");font-weight:300 900;font-display:swap}
+:root{color-scheme:light dark;--lit:.34;
+--deep:light-dark(#065a72,#04202c);--water:light-dark(#078099,#0a3f52);--on:#fff;--soft:light-dark(#d3f3f7,#a9d6e0);
+--deck:light-dark(#f1fafb,#07202a);--ink:light-dark(#0a2a40,#e4f8fb);--dim:light-dark(#3f6478,#93bcc8);--card:light-dark(#fff,#0e3341);--line:light-dark(#c5e4e9,#1b4c5c);
+--tile:light-dark(#fff,#123d4d);--tile2:light-dark(#e9f6f8,#0f3543);--fill:light-dark(#0b3350,#c9f6fc);--grout:light-dark(#b9dde4,#05222d);--mark:light-dark(#5f9dad,#5d9bab);
+--hot:#ff6b4a;--hotink:#2a0d05;--shade:light-dark(#04485c,#02141c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--lit:.15}}:root[data-theme=dark]{--lit:.15}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--deep);color:var(--ink);font:16px/1.45 Rubik,ui-rounded,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+button{font:inherit;font-weight:500;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;display:block}
+.water{position:relative;isolation:isolate;overflow:hidden;color:var(--on);background:linear-gradient(170deg,var(--water),var(--deep))}
+.water>.ripple{position:absolute;inset:-240px;z-index:-1;opacity:var(--lit);background-size:460px;animation:drift 40s linear infinite}
+@keyframes drift{to{transform:translate(230px,115px)}}
+.view{height:100%}
+/* home */
+#home{overflow-y:auto;background:var(--deck)}
+#pool{padding:calc(14px + env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 20px max(18px,env(safe-area-inset-left))}
+.top{display:flex;align-items:center;gap:8px}
+.top h1{font-size:34px;line-height:1.05;font-weight:800;letter-spacing:-.02em;flex:1}
+.ic{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;flex:none}
+.ic:active{background:#fff3}
+.ic:disabled{opacity:.35}
+#hero{display:block;width:min(56%,250px);aspect-ratio:1;margin:6px auto 14px}
+#go{width:100%;min-height:58px;border-radius:14px;background:var(--hot);color:var(--hotink);display:flex;align-items:center;gap:12px;padding:8px 16px;text-align:left;box-shadow:0 5px 0 #b93a1f}
+#go:active,.big:active{transform:translateY(3px);box-shadow:0 2px 0 #b93a1f}
+#go b{display:block;font-size:18px;font-weight:700;line-height:1.2}#go span{flex:1;font-size:14px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:17px}
+.duo>*{background:var(--shade);border-radius:14px;padding:12px;text-align:left}
+#daily{display:flex;flex-direction:column}#daily .week{width:100%;margin-top:auto}
+.duo b{font-weight:700;font-size:16px;display:block}
+.duo small{font-size:13px;color:var(--soft);display:block}
+.week{display:flex;gap:4px;margin-top:9px}
+.week i{flex:1;height:22px;border-radius:5px;background:#ffffff24;font:500 13px/22px Rubik,sans-serif;text-align:center;color:var(--soft)}
+.week i.ok{background:#fff;color:#065a72;font-weight:700}.week i.now{box-shadow:0 0 0 2px var(--hot)}
+.sizes{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:6px}
+.sizes button{height:44px;border-radius:8px;background:#ffffff24;font-weight:700}
+.sizes button:active{background:#fff;color:#065a72}
+#deck{padding:16px max(18px,env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
+#tabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -18px;padding:2px 18px 6px;scroll-padding:18px}
+#tabs::-webkit-scrollbar{display:none}
+#tabs button{flex:none;min-height:44px;padding:0 15px;border-radius:12px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+#tabs button[aria-selected=true]{background:var(--fill);color:var(--deck);box-shadow:none;font-weight:700}
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin:16px 0 8px}
+.sec h2{font-size:18px;font-weight:700}.sec span{font-size:14px;color:var(--dim)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:9px}
+.grid button{aspect-ratio:1;border-radius:11px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line),0 2px 0 var(--line);display:grid;place-items:center;font-size:22px;font-weight:700;color:var(--dim);padding:7px;position:relative}
+.grid button:active{transform:translateY(2px)}
+.grid button.done{background:light-dark(#fff,#d9f1f5)}
+.grid canvas{width:100%;height:100%;image-rendering:pixelated}
+.grid button.part{box-shadow:inset 0 0 0 2px var(--hot)}
+.note{font-size:13px;color:var(--dim);margin-top:22px}.note a{color:inherit}
+/* game */
+#game{display:grid;grid-template:"head" auto "board" minmax(0,1fr) "side" auto/minmax(0,1fr);padding:calc(6px + env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+#head{grid-area:head;display:flex;align-items:center;gap:4px;padding-bottom:4px}
+#head div{flex:1;line-height:1.2}#head b{font-weight:700;font-size:17px;display:block}#head small{font-size:13px;color:var(--soft)}
+#time{font-variant-numeric:tabular-nums;font-weight:500;font-size:17px;padding:0 4px}
+#host{grid-area:board;position:relative}
+#cv{position:absolute;touch-action:none;outline-offset:4px;border-radius:14px}
+#bub{position:absolute;pointer-events:none;background:var(--hot);color:var(--hotink);font-weight:800;font-size:20px;min-width:42px;padding:4px 8px;text-align:center;border-radius:12px;transform:translate(-50%,-100%);z-index:3}
+#side{grid-area:side;padding-top:10px;display:flex;flex-direction:column;gap:10px}
+#info{display:none}
+#tools{display:flex;gap:6px;align-items:stretch}
+.stack #tip{padding:4px 6px 6px 14px;font-size:14px;line-height:1.28}
+#acts{display:contents}
+#acts .ic{width:50px;height:58px;background:var(--shade)}
+#hint{order:3}
+#pick{order:2;flex:1;display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:var(--shade);border-radius:16px;min-height:58px}
+#pick button{border-radius:12px;display:flex;align-items:center;justify-content:center;gap:9px;font-size:17px;font-weight:700;color:var(--soft)}
+#pick button[aria-pressed=true]{background:#fff;color:#0b3350;box-shadow:0 3px 0 #9fcfd9}
+#pick i{width:20px;height:20px;border-radius:5px;background:currentColor}
+#tip,#won{background:light-dark(#fff,#d9f1f5);color:#0a2a40;border-radius:16px;padding:12px 14px}
+#tip{display:flex;gap:10px;align-items:center;min-height:58px;font-size:15px;line-height:1.35}
+#tip p{flex:1}
+#tip .ic:active{background:#0002}
+.big{min-height:46px;padding:0 18px;border-radius:12px;background:var(--hot);color:var(--hotink);font-weight:700;flex:none;box-shadow:0 4px 0 #b93a1f}
+.alt{min-height:46px;padding:0 16px;border-radius:12px;background:#d9eef2;color:#0a2a40;font-weight:700}
+#won{padding:16px}
+#won h2{font-size:32px;line-height:1.05;font-weight:800;letter-spacing:-.01em}
+#won p{margin:4px 0 14px;font-size:16px}
+#won div{display:flex;gap:10px;flex-wrap:wrap;padding-bottom:4px}#won .big{flex:1}
+.stack.tip #tools{display:none}
+#game.over #tools,#game.over #tip,#game.over #info{display:none!important}
+/* portrait, both halves used: board above the fold, controls below */
+.tabletop #game{grid-template-rows:auto calc(50vh - 66px) 1fr}
+.tabletop #side{padding-top:28px}
+.tabletop #pick{min-height:92px}.tabletop #acts .ic{height:92px;width:72px}
+/* unfolded, fold runs down the middle */
+.spread #home{display:grid;grid-template-columns:1fr 1fr;overflow:hidden}
+.spread #pool,.spread #deck{height:100%;overflow-y:auto}
+.spread #pool{display:flex;flex-direction:column}
+.spread #hero{flex:1 1 0;min-height:130px;width:auto;max-width:100%;max-height:440px;margin:auto}
+.spread #deck{padding-top:calc(16px + env(safe-area-inset-top))}
+.spread #game{grid-template:"board head" auto "board side" minmax(0,1fr)/var(--split,50%) minmax(0,1fr);column-gap:22px;padding-top:calc(12px + env(safe-area-inset-top))}
+.spread.lefty #game{grid-template:"head board" auto "side board" minmax(0,1fr)/minmax(0,1fr) var(--split,50%)}
+.spread #side{justify-content:flex-end;max-width:460px;width:100%;margin:auto;height:100%}
+.spread #info{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;flex:1;min-height:0;text-align:center}
+.spread #mini{flex:0 1 150px;min-height:0;aspect-ratio:1;image-rendering:pixelated;border-radius:10px;background:var(--shade)}
+.spread #info p{font-size:15px;color:var(--soft);max-width:30ch}
+.spread #tools{flex-direction:column;gap:10px}
+.spread #acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.spread #acts .ic{width:auto;height:54px}
+.spread #pick{min-height:76px;flex:none}
+.spread #tip{flex-wrap:wrap;justify-content:flex-end}.spread #tip p{flex:1 0 100%;font-size:16px}
+.spread #won{margin:auto 0}
+.spread #won h2{font-size:40px}
+dialog{border:0;border-radius:22px;padding:20px;width:min(430px,calc(100vw - 28px));max-height:calc(100% - 28px);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#02202bb8}
+dialog header{display:flex;align-items:center;margin-bottom:8px}dialog h2{flex:1;font-size:24px;font-weight:800}
+dialog .ic:active{background:var(--line)}
+label.sw{display:flex;gap:14px;align-items:center;min-height:52px;padding:7px 0;border-top:1px solid var(--line);cursor:pointer}
+label.sw span{flex:1}label.sw small{display:block;font-size:13px;color:var(--dim)}
+.sw input{appearance:none;-webkit-appearance:none;width:52px;height:32px;border-radius:16px;background:var(--line);margin:0;position:relative;flex:none;transition:background .15s}
+.sw input::after{content:"";position:absolute;width:26px;height:26px;border-radius:50%;background:#fff;top:3px;left:3px;transition:transform .15s}
+.sw input:checked{background:light-dark(#078099,#25a5c0)}.sw input:checked::after{transform:translateX(20px)}
+.row{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}.row>*{flex:1}
+dialog .ex{display:flex;gap:4px;align-items:center;margin:9px 0 4px;font-weight:700}
+.ex b{width:52px;font-size:18px}.ex i{width:30px;height:30px;border-radius:6px;background:var(--tile2);box-shadow:inset 0 0 0 1px var(--line);display:grid;place-items:center;color:var(--mark);font-style:normal}
+.ex i.f{background:var(--fill)}
+#how p{margin-top:10px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body class="stack">
+<main id="home" class="view">
+ <section id="pool" class="water"><div class="ripple"></div>
+  <div class="top"><h1>Duogram</h1><button class="ic" id="bhow" aria-label="How to play"></button><button class="ic" id="bset" aria-label="Settings"></button></div>
+  <canvas id="hero" role="img" aria-label="A red crab made of coloured tiles on the pool floor"></canvas>
+  <button id="go"></button>
+  <div class="duo"><button id="daily"></button><div><b>Endless</b><small>A fresh board, any size</small><div class="sizes" id="sizes"></div></div></div>
+ </section>
+ <section id="deck"><div id="tabs" role="tablist" aria-label="Albums"></div><div id="list"></div>
+ <p class="note">Every board can be solved by logic alone. Pictures adapted from Microsoft Fluent Emoji (MIT licence).</p></section>
+</main>
+<main id="game" class="view water" hidden><div class="ripple"></div>
+ <div id="head"><button class="ic" id="back" aria-label="Back to albums"></button><div><b id="name"></b><small id="sub"></small></div><span id="time"></span><button class="ic" id="gset" aria-label="Settings"></button></div>
+ <div id="host"><canvas id="cv" tabindex="0" role="application"></canvas><div id="bub" hidden></div></div>
+ <div id="side">
+  <div id="info"><canvas id="mini" aria-hidden="true"></canvas><p id="prog"></p></div>
+  <div id="won" hidden></div>
+  <div id="tip" hidden role="status"></div>
+  <div id="tools"><div id="acts"><button class="ic" id="undo" aria-label="Undo"></button><button class="ic" id="redo" aria-label="Redo"></button><button class="ic" id="hint" aria-label="Hint"></button></div>
+   <div id="pick" role="group" aria-label="Tool"><button id="tf"><i></i>Fill</button><button id="tx"></button></div></div>
+ </div><div class="sr" id="say" aria-live="polite"></div>
+</main>
+<dialog id="set" aria-labelledby="seth"><header><h2 id="seth">Settings</h2><button class="ic x" aria-label="Close"></button></header><div id="opts"></div>
+ <div class="row" id="gamerow"><button class="alt" id="reset">Clear this board</button></div></dialog>
+<dialog id="how" aria-labelledby="howh"><header><h2 id="howh">How to play</h2><button class="ic x" aria-label="Close"></button></header>
+ <p>Numbers tell you the runs of filled tiles in each row and column, in order, with at least one gap between runs.</p>
+ <div class="ex"><b>3 1</b><i class="f"></i><i class="f"></i><i class="f"></i><i>×</i><i class="f"></i></div>
+ <p>Drag to paint a whole run; the bubble counts tiles as you go. Switch to Cross for tiles you know are empty. Touch a painted tile with the same tool to clear it.</p>
+ <p>A number fades once its run is placed. If a row or column turns coral, something in it can’t be right.</p>
+ <p>Stuck? Hint shows you the next line to look at and why, then lets you place it.</p>
+ <p>Unfold your iPhone Duo for a two-page layout: board on one side, tools under your other thumb.</p>
+ <div class="row"><button class="big" id="try">Try a 5 × 5</button></div></dialog>
+<script src="logic.js"></script><script src="puzzles.js"></script><script src="app.js"></script>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
+</body></html>
