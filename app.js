@@ -83,26 +83,33 @@ const keep=()=>{const c=cur,r=S.g[c.p.id]||(S.g[c.p.id]={});r.s=c.over?'':Array.
 const open=id=>{const p=getP(id);if(!p)return;const r=S.g[id],n=p.n,go=r&&!r.d&&r.s?.length===n*n;
  cur={p,n,g:Uint8Array.from(go?r.s:Array(n*n).fill(0)),t:go?r.t||0:0,h:go?r.h||0:0,un:[],re:[],over:false};if(!go&&O.cross)for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(!p.R[i].length||!p.C[j].length)cur.g[i*n+j]=2;
  S.last=id;local();tipd=null;kb=null;stroke=null;winAt=0;anim.clear();
- $('name').textContent=label(p);$('sub').textContent=`${n} × ${n}`;$('home').hidden=true;$('game').hidden=false;$('game').classList.remove('over');$('won').hidden=true;tip();pick(1);clock();refresh();theme();size();
+ $('name').textContent=label(p);$('home').hidden=true;$('game').hidden=false;$('game').classList.remove('over');$('won').hidden=true;tip();pick(1);clock();refresh();theme();size();
  cv.setAttribute('aria-label',`${n} by ${n} board. Arrow keys move, space fills, X crosses, Z undoes, H gives a hint.`)};
 const leave=()=>{if(cur&&!cur.over&&cur.g.includes(1))keep();cur=null;tip();$('game').hidden=true;$('home').hidden=false;size();home();flush()};
 $('back').onclick=leave;
-const clock=()=>{$('time').textContent=O.clock&&cur?fmt(cur.t):''};
+const clock=()=>{if(cur)$('sub').textContent=`${cur.n} × ${cur.n}`+(O.clock?`, ${fmt(cur.t)}`:'')};
 setInterval(()=>{if(cur&&!cur.over&&!document.hidden&&!document.querySelector('dialog[open]')){cur.t++;clock()}},1000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(cur&&!cur.over&&cur.g.includes(1))keep();flush()}});
 const pick=t=>{tool=t;$('tf').setAttribute('aria-pressed',t===1);$('tx').setAttribute('aria-pressed',t===2)};
 $('tf').onclick=()=>pick(1);$('tx').onclick=()=>pick(2);
 
 /* layout: follows the shape of the screen, so folding mid-puzzle just re-flows */
-const size=()=>{const W=innerWidth,H=innerHeight,spread=W>=700&&W/H>1.1,small=cur&&(cur.n<=10||O.off);
+const size=()=>{const W=B.clientWidth,H=B.clientHeight,spread=W>=700&&W/H>1.1,small=cur&&(cur.n<=10||O.off);
  B.className=(spread?'spread':'stack')+(O.left?' lefty':'')+(tipd?' tip':'')+(cur&&!spread&&W>=560&&H>=780&&small?' tabletop':'');
- // Small boards stay on one side of the fold; big ones borrow width from the other side.
- if(cur)$('game').style.setProperty('--split',small||!spread?'calc(50% - 11px)':Math.min(W*.64,H-24)+'px');
- if(cur)fit();else hero()};
-const fit=()=>{const h=$('host'),W=h.clientWidth,H=h.clientHeight,n=cur.n,{R,C}=cur.p;if(!W||!H)return;let c=cur.over?Math.min(76,Math.floor((Math.min(W,H)-12)/n*2)/2):78,f,gw=0,gh=0;
- const w=(l,f)=>l.reduce((s,v)=>s+(v>9?1.28:.68)*f+f*.36,0);
- if(!cur.over)for(;c>8;c-=.5){f=Math.max(11,Math.min(22,c*.55));gw=Math.max(...R.map(l=>w(l,f)),f*1.500)+10;gh=Math.max(...C.map(l=>l.length),1)*f*1.16+10;if(c*n+gw+8<=W&&c*n+gh+8<=H)break}
- L={c,f,gw:Math.round(gw)+4,gh:Math.round(gh)+4};L.w=L.gw+c*n+4;L.h=L.gh+c*n+4;const d=Math.min(3,devicePixelRatio||1);L.d=d;
+ if(!cur){hero();return}
+ if(spread){const st=getComputedStyle($('game')),pl=parseFloat(st.paddingLeft),pr=parseFloat(st.paddingRight),room=W-pl-pr-GAP;
+  // Small boards stop at the real middle of the screen, where the fold is. Big ones grow to the full height,
+  // and the tools take what is left, never less than SIDE.
+  const half=W/2-(O.left?pr:pl)-6,max=small?half:Math.min(room-SIDE,W*.74);
+  $('game').style.setProperty('--split',(small||cur.over?max:Math.max(half,Math.min(max,measure(max,$('host').clientHeight).w+8)))+'px')}
+ fit()};
+const GAP=16,SIDE=196;
+const measure=(W,H)=>{const n=cur.n,{R,C}=cur.p;let c=78,f,gw=0,gh=0;const w=(l,f)=>l.reduce((s,v)=>s+(v>9?1.28:.68)*f+f*.36,0);
+ for(;c>8;c-=.5){f=Math.max(11,Math.min(22,c*.55));gw=Math.round(Math.max(...R.map(l=>w(l,f)),f*1.5)+10)+4;gh=Math.round(Math.max(...C.map(l=>l.length),1)*f*1.16+10)+4;if(c*n+gw+4<=W&&c*n+gh+4<=H)break}
+ return{c,f,gw,gh,w:gw+c*n+4,h:gh+c*n+4}};
+const fit=()=>{const W=$('host').clientWidth,H=$('host').clientHeight,n=cur.n;if(!W||!H)return;
+ if(cur.over){const c=Math.min(76,Math.floor((Math.min(W,H)-12)/n*2)/2);L={c,f:12,gw:4,gh:4,w:c*n+8,h:c*n+8}}else L=measure(W,H);
+ const d=L.d=Math.min(3,devicePixelRatio||1);
  cv.width=Math.round(L.w*d);cv.height=Math.round(L.h*d);cv.style.cssText=`width:${L.w}px;height:${L.h}px;left:${(W-L.w)/2}px;top:${(H-L.h)/2}px`;draw()};
 const rr=(x,y,w,h,r)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r)};
 const draw=()=>{raf=0;if(!cur||!L)return;const {c,f,gw,gh,w,h,d}=L,n=cur.n,now=performance.now(),{g,J,p}=cur;let more=false;
@@ -118,7 +125,7 @@ const draw=()=>{raf=0;if(!cur||!L)return;const {c,f,gw,gh,w,h,d}=L,n=cur.n,now=p
  ctx.fillStyle=T.grout;rr(gw-2,gh-2,n*c+4,n*c+4,8);ctx.fill();
  const r=Math.min(6,c*.17);
  for(let i=0;i<n*n;i++){const X=i%n,Y=i/n|0;let v=g[i];if(stroke&&stroke.set.has(i))v=stroke.to;
-  const l=X%5===0&&X?1.6:.7,t=Y%5===0&&Y?1.6:.7,x=gw+X*c+l,y=gh+Y*c+t,W=c-l-.7,H=c-t-.7;
+  const l=X%5===0&&X?2.4:.7,t=Y%5===0&&Y?2.4:.7,x=gw+X*c+l,y=gh+Y*c+t,W=c-l-.7,H=c-t-.7;
   if(cur.over){const e=(now-winAt-(X+Y)*(620/n))/260,k=calm.matches?1:Math.max(0,Math.min(1,e));if(k<1)more=true;
    ctx.fillStyle=v===1&&k<.5?T.fill:k<.5?T.tile:p.col[i]||T.tile;const s=Math.abs(Math.cos(k*Math.PI));rr(x+W*(1-s)/2,y,Math.max(.1,W*s),H,r);ctx.fill();
    ctx.fillStyle='#ffffff2e';rr(x+W*(1-s)/2,y,Math.max(.1,W*s),H*.2,r);ctx.fill();continue}
@@ -172,7 +179,7 @@ const hint=()=>{if(!cur||cur.over)return;const {n,g,p}=cur,wrong=[];g.forEach((v
    const w=`${q?'Column':'Row'} ${i+1}`,sum=cl.reduce((a,b)=>a+b,0)+cl.length-1,blank=l.every(v=>!v),big=Math.max(...cl);let msg,sc;
    if(!cl.length){msg=`${w} is 0, so every tile is empty.`;sc=100}
    else if(same(clueOf(l),cl)){msg=`${w} already has all its runs. Cross out the rest.`;sc=95}
-   else if(blank&&sum===n){msg=`${w} fits exactly one way: ${cl.join(' + ')}${cl.length>1?' plus the gaps':''} makes ${n}.`;sc=90}
+   else if(blank&&sum===n){msg=cl.length>1?`${w} fits exactly one way: ${cl.join(' + ')} plus the gaps makes ${n}.`:`${w} is ${n}, so every tile is filled.`;sc=90}
    else if(!s.includes(0)){msg=`${w} has only one arrangement left.`;sc=80+at.size/n}
    else if(blank){msg=`In ${w.toLowerCase()}, slide the ${big} from end to end: these tiles are covered every time.`;sc=60+at.size/n}
    else{msg=`Look at ${w.toLowerCase()}. With what’s placed, these tiles can only go one way.`;sc=30+at.size/n}

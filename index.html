@@ -71,8 +71,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stro
 /* game */
 #game{display:grid;grid-template:"head" auto "board" minmax(0,1fr) "side" auto/minmax(0,1fr);padding:calc(6px + env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
 #head{grid-area:head;display:flex;align-items:center;gap:4px;padding-bottom:4px}
-#head div{flex:1;line-height:1.2}#head b{font-weight:700;font-size:17px;display:block}#head small{font-size:13px;color:var(--soft)}
-#time{font-variant-numeric:tabular-nums;font-weight:500;font-size:17px;padding:0 4px}
+#head div{flex:1;line-height:1.2}#head b{font-weight:700;font-size:17px;display:block}#head small{font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums}
 #host{grid-area:board;position:relative}
 #cv{position:absolute;touch-action:none;outline-offset:4px;border-radius:14px}
 #bub{position:absolute;pointer-events:none;background:var(--hot);color:var(--hotink);font-weight:800;font-size:20px;min-width:42px;padding:4px 8px;text-align:center;border-radius:12px;transform:translate(-50%,-100%);z-index:3}
@@ -109,11 +108,15 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stro
 .spread #pool{display:flex;flex-direction:column}
 .spread #hero{flex:1 1 0;min-height:130px;width:auto;max-width:100%;max-height:440px;margin:auto}
 .spread #deck{padding-top:calc(16px + env(safe-area-inset-top))}
-.spread #game{grid-template:"board head" auto "board side" minmax(0,1fr)/var(--split,50%) minmax(0,1fr);column-gap:22px;padding-top:calc(12px + env(safe-area-inset-top))}
+.spread #game{grid-template:"board head" auto "board side" minmax(0,1fr)/var(--split,50%) minmax(0,1fr);column-gap:16px;padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:max(12px,calc(env(safe-area-inset-bottom) - 10px))}
+/* The clock and battery only fill the top corner of the side inset, so tools below them may use the rest of it. */
+.spread #side{margin-right:calc(-1*max(0px,env(safe-area-inset-right) - 16px))}
+.spread.lefty #side{margin-right:0;margin-left:calc(-1*max(0px,env(safe-area-inset-left) - 16px))}
+.spread #pool{padding-right:18px}.spread #deck{padding-left:18px}
 .spread.lefty #game{grid-template:"head board" auto "side board" minmax(0,1fr)/minmax(0,1fr) var(--split,50%)}
-.spread #side{justify-content:flex-end;max-width:460px;width:100%;margin:auto;height:100%}
+.spread #side{justify-content:flex-end;padding-top:44px;padding-bottom:6px}
 .spread #info{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;flex:1;min-height:0;text-align:center}
-.spread #mini{flex:0 1 150px;min-height:0;aspect-ratio:1;image-rendering:pixelated;border-radius:10px;background:var(--shade)}
+.spread #mini{flex:0 1 132px;min-height:0;aspect-ratio:1;image-rendering:pixelated;border-radius:10px;background:var(--shade)}
 .spread #info p{font-size:15px;color:var(--soft);max-width:30ch}
 .spread #tools{flex-direction:column;gap:10px}
 .spread #acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -150,7 +153,7 @@ dialog .ex{display:flex;gap:4px;align-items:center;margin:9px 0 4px;font-weight:
  <p class="note">Every board can be solved by logic alone. Pictures adapted from Microsoft Fluent Emoji (MIT licence).</p></section>
 </main>
 <main id="game" class="view water" hidden><div class="ripple"></div>
- <div id="head"><button class="ic" id="back" aria-label="Back to albums"></button><div><b id="name"></b><small id="sub"></small></div><span id="time"></span><button class="ic" id="gset" aria-label="Settings"></button></div>
+ <div id="head"><button class="ic" id="back" aria-label="Back to albums"></button><div><b id="name"></b><small id="sub"></small></div><button class="ic" id="gset" aria-label="Settings"></button></div>
  <div id="host"><canvas id="cv" tabindex="0" role="application"></canvas><div id="bub" hidden></div></div>
  <div id="side">
   <div id="info"><canvas id="mini" aria-hidden="true"></canvas><p id="prog"></p></div>
