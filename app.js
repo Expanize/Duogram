@@ -97,7 +97,7 @@ $('tf').onclick=()=>pick(1);$('tx').onclick=()=>pick(2);
 // Installed on an iPhone Duo, the page is often told it is shorter than the screen after a rotation or an app switch,
 // and screen.width/height can describe the other display. The width is right, and each display has fixed proportions
 // (inner 2670 x 1878 px, outer 2034 x 1398 px), so the true height follows from the width.
-const VER=7,INNER=2670/1878,OUTER=2034/1398,root=document.documentElement,app=()=>navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;
+const VER=8,INNER=2670/1878,OUTER=2034/1398,root=document.documentElement,app=()=>navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;
 const duo=()=>{const r=Math.max(screen.width,screen.height)/Math.min(screen.width,screen.height);return Math.abs(r-INNER)<.01||Math.abs(r-OUTER)<.01};
 const tall=()=>{const w=innerWidth,h=innerHeight;let full=h;
  if(app()&&duo()){const r=Math.min(w,h)<500?OUTER:INNER,x=Math.round(w>h?w/r:w*r);if(x-h>20&&x-h<=170)full=x}
@@ -137,9 +137,10 @@ const draw=()=>{raf=0;if(!cur||!L)return;const {c,f,gw,gh,w,h,d}=L,n=cur.n,now=p
    for(let k=L2.length-1;k>=0;k--){const v=L2[k],ww=(v>9?1.28:.68)*f+f*.36;ctx.font=`${o[k]?400:700} ${f}px Rubik,ui-rounded,system-ui,sans-serif`;ctx.fillStyle=bad?'#2a0d05':on?T.card:T.ink;ctx.globalAlpha=o[k]&&!bad?.38:1;
     if(q){ctx.fillText(v,gw+i*c+c/2,at-f*.58+1);at-=f*1.16}else{ctx.fillText(v,at-ww/2+f*.18,gh+i*c+c/2+1);at-=ww}ctx.globalAlpha=1}}}
  ctx.fillStyle=T.grout;rr(gw-2,gh-2,n*c+4,n*c+4,8);ctx.fill();
- const r=Math.min(6,c*.17),five=cur.over?.7:Math.max(1.9,c*.065);
- // Every fifth line: wider, and in its own colour so blocks of five can be counted at a glance.
- if(!cur.over){ctx.fillStyle=T.rule;const t=five*2-.8;for(let k=5;k<n;k+=5){ctx.fillRect(gw+k*c-t/2,gh-2,t,n*c+4);ctx.fillRect(gw-2,gh+k*c-t/2,n*c+4,t)}}
+ const r=Math.min(6,c*.17),five=cur.over?.7:Math.max(1.4,c*.03);
+ // Every fifth gap has its own colour. The band reaches under the neighbouring tiles by their corner radius,
+ // so it fills the gap edge to edge and flows into the rounded corners.
+ if(!cur.over){ctx.fillStyle=T.rule;const t=(five+r)*2,a=.7,len=n*c-1.4;for(let k=5;k<n;k+=5){ctx.fillRect(gw+k*c-t/2,gh+a,t,len);ctx.fillRect(gw+a,gh+k*c-t/2,len,t)}}
  for(let i=0;i<n*n;i++){const X=i%n,Y=i/n|0;let v=g[i];if(stroke&&stroke.set.has(i))v=stroke.to;
   const l=X%5===0&&X?five:.7,t=Y%5===0&&Y?five:.7,x=gw+X*c+l,y=gh+Y*c+t,W=c-l-(X%5===4&&X<n-1?five:.7),H=c-t-(Y%5===4&&Y<n-1?five:.7);
   if(cur.over){const e=(now-winAt-(X+Y)*(620/n))/260,k=calm.matches?1:Math.max(0,Math.min(1,e));if(k<1)more=true;
