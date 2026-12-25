@@ -21,24 +21,28 @@ const put=id=>{S.g[id].u=Date.now();local();dirty.add(id);clearTimeout(syncT);sy
 /* ---------- puzzles ---------- */
 const ALB=[...new Set(PUZZLES.map(p=>p.a))],byId={};
 for(const a of ALB)PUZZLES.filter(p=>p.a===a).forEach((p,i)=>{p.no=i+1;byId[p.id]=p});
-const prep=p=>{if(p.R)return p;p.sol=Array.from(p.d,c=>c>='a'&&c<='z'?1:0);p.col=Array.from(p.d,c=>c==='.'?null:p.k[c.toLowerCase().charCodeAt()-97]);Object.assign(p,cluesFor(p.n,p.sol));return p};
+const prep=p=>{if(p.R)return p;p.sol=Array.from(p.d,c=>c==='.'?0:1);p.col=Array.from(p.d,c=>c==='.'?null:p.k[c.toLowerCase().charCodeAt()-97]);Object.assign(p,cluesFor(p.n,p.sol));return p};
 const rng=s=>{let h=1779033703;for(const c of s)h=Math.imul(h^c.charCodeAt(),3432918353),h=h<<13|h>>>19;return()=>{h=h+0x6D2B79F5|0;let t=Math.imul(h^h>>>15,1|h);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
 const PAL=[['#0b6e8a','#19a9bd','#ff6b4a','#ffd34e'],['#7a1f4b','#e0457b','#ffa24c','#ffe08a'],['#17406d','#3b7dd8','#ff8fa3','#fff0c2'],['#1f5b3a','#48a860','#f7c325','#f2643d']];
-// Mirrored tile patterns, repaired until pure logic solves them.
-const make=(id,n,title,a)=>{if(byId[id])return byId[id];const r=rng(id),h=Math.ceil(n/2);
- for(let tries=0;;tries++){let q=Array.from({length:n*h},()=>r()<.56?1:0);const both=r()<.5&&n>5;
-  if(n>5){const o=q;q=o.map((v,i)=>{let s=0,c=0;const x=i%h,y=i/h|0;for(let b=-1;b<2;b++)for(let a=-1;a<2;a++)if(x+a>=0&&x+a<h&&y+b>=0&&y+b<n){s+=o[(y+b)*h+x+a];c++}return s/c>.56?1:s/c<.42?0:v})}
+const LV=['Easy','Medium','Hard','Expert'],AIM=[6,14,36,95];
+// Mirrored tile patterns, nudged until pure logic solves them, then rated. Keeps the first board at the wanted level,
+// or the closest one found. Everything comes from the seed, so a daily board is the same for everyone.
+const make=(id,n,lv,title,a)=>{if(byId[id])return byId[id];const r=rng(id),h=Math.ceil(n/2);if(n===5)lv=0;let best=null;
+ for(let tries=0;tries<(best?90:400);tries++){const both=r()<.3&&n>5&&lv<3,fill=[.62,.56,.52,.5][lv]+r()*.05;let q=Array.from({length:n*h},()=>r()<fill?1:0);
+  if(n>5&&r()<[1,.8,.45,.25][lv]){const o=q;q=o.map((v,i)=>{let s=0,c=0;const x=i%h,y=i/h|0;for(let b=-1;b<2;b++)for(let a=-1;a<2;a++)if(x+a>=0&&x+a<h&&y+b>=0&&y+b<n){s+=o[(y+b)*h+x+a];c++}return s/c>.62?1:s/c<.42?0:v})}
   const sol=Array.from({length:n*n},(_,i)=>{const y=i/n|0,x=i%n;return q[(both?Math.min(y,n-1-y):y)*h+Math.min(x,n-1-x)]});
   const f=sol.reduce((s,v)=>s+v)/(n*n);if(f<.36||f>.74)continue;
-  for(let z=0;z<14;z++){const {R,C}=cluesFor(n,sol),s=solveGrid(n,R,C);if(s.ok&&R.concat(C).every(c=>c.length)){const k=PAL[r()*PAL.length|0];
-    return byId[id]={id,n,t:title,a,k,R,C,sol,col:sol.map((v,i)=>{const d=Math.hypot((i%n)-(n-1)/2,(i/n|0)-(n-1)/2)/n;return v?k[Math.min(3,d*5.500|0)]:null})}}
-   const y=r()*n|0,open=[];s.g.forEach((v,i)=>{if(!v)open.push(i)});const i=open.length?open[r()*open.length|0]:y*n+(r()*n|0),X=i%n,Y=i/n|0,v=sol[i]?0:1;
-   for(const yy of both?[Y,n-1-Y]:[Y])for(const xx of[X,n-1-X])sol[yy*n+xx]=v}}};
+  for(let z=0;z<12;z++){const {R,C}=cluesFor(n,sol),s=rate(n,R,C);if(s.ok){if(R.concat(C).every(c=>c.length)){const l=levelFor(s),off=Math.abs(l-lv)*9+Math.abs(Math.log(s.effort/AIM[lv]));if(!best||off<best.off)best={off,R,C,sol:sol.slice(),l}}break}
+   const open=[];s.g.forEach((v,i)=>{if(!v)open.push(i)});if(!open.length)break;const i=open[r()*open.length|0],X=i%n,Y=i/n|0,v=sol[i]?0:1;
+   for(const yy of both?[Y,n-1-Y]:[Y])for(const xx of[X,n-1-X])sol[yy*n+xx]=v}
+  if(best&&(n===5||best.l===lv))break}
+ const k=PAL[r()*PAL.length|0],{R,C,sol,l}=best;
+ return byId[id]={id,n,t:title,a,k,R,C,sol,l:n===5?0:l,col:sol.map((v,i)=>{const d=Math.hypot((i%n)-(n-1)/2,(i/n|0)-(n-1)/2)/n;return v?k[Math.min(3,d*5.5|0)]:null})}};
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-const DS=[20,10,10,15,15,15,20],dayOff=o=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+o);return d};
+const DS=[20,15,15,15,20,15,20],DL=[3,1,1,2,2,2,3],dayOff=o=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+o);return d};
 const getP=id=>{if(byId[id])return prep(byId[id]);let m;
- if(m=/^d-(\d+)-(\d+)-(\d+)$/.exec(id)){const d=new Date(+m[1],m[2]-1,+m[3],12);return make(id,DS[d.getDay()],d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}),'Daily')}
- if(m=/^e-(\d+)-/.exec(id))return make(id,+m[1],'Endless','Endless');return null};
+ if(m=/^d-(\d+)-(\d+)-(\d+)$/.exec(id)){const d=new Date(+m[1],m[2]-1,+m[3],12);return make(id,DS[d.getDay()],DL[d.getDay()],d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}),'Daily')}
+ if(m=/^e-(\d+)-L(\d)-/.exec(id))return make(id,+m[1],+m[2],'Endless','Endless');return null};
 
 /* ---------- home ---------- */
 const paint=(cv,p,rec,full)=>{const n=p.n;cv.width=cv.height=n;const x=cv.getContext('2d'),ink=getComputedStyle(B).color;
@@ -46,22 +50,25 @@ const paint=(cv,p,rec,full)=>{const n=p.n;cv.width=cv.height=n;const x=cv.getCon
 const fmt=t=>(t/60|0)+':'+String(t%60|0).padStart(2,'0');
 const label=p=>p.no?`${p.a} ${p.no}`:p.t;
 let album=ALB.includes(S.a)?S.a:ALB[0];
-const nextFor=p=>{const L=PUZZLES.filter(q=>q.a===(p?.no?p.a:album)),at=p?L.indexOf(p):-1;return L.slice(at+1).concat(L.slice(0,at+1)).find(q=>!S.g[q.id]?.d)||PUZZLES.find(q=>!S.g[q.id]?.d)};
+// Stay at the level being played: this album first, then the others, then whatever is left.
+const nextFor=p=>{const a=p?.no?p.a:album,L=PUZZLES.filter(q=>q.a===a),at=p?L.indexOf(p):-1,left=L.slice(at+1).concat(L.slice(0,at+1)).concat(PUZZLES.filter(q=>q.a!==a)).filter(q=>!S.g[q.id]?.d),lv=p?.no?p.l:S.lv??(Object.values(S.g).some(r=>r.d)?2:0);
+ return left.find(q=>q.a===a&&q.l===lv)||left.find(q=>q.l===lv&&q.a!=='First dip')||left[0]};
 const home=()=>{
  const lr=S.last&&S.g[S.last],lp=lr&&!lr.d&&getP(S.last),np=lp||nextFor()||PUZZLES[0];
- $('go').innerHTML=`${I.play}<span><b>${lp?'Continue':'Play next'}</b>${esc(label(np))}, ${np.n} × ${np.n}</span>`;$('go').onclick=()=>open(np.id);
+ $('go').innerHTML=`${I.play}<span><b>${lp?'Continue':'Play next'}</b>${esc(label(np))}, ${np.n} × ${np.n}, ${LV[np.l]}</span>`;$('go').onclick=()=>open(np.id);
  const td=ymd(dayOff(0)),dn=i=>S.g['d-'+ymd(dayOff(i))]?.d;let st=0;for(let i=dn(0)?0:-1;dn(i);i--)st++;
- $('daily').innerHTML=`<b>Daily, ${DS[new Date().getDay()]} × ${DS[new Date().getDay()]}</b><small>${dn(0)?'Done. ':''}${st?st+(st>1?' days':' day')+' in a row':'Start a streak today'}</small><div class="week">${[-4,-3,-2,-1,0].map(i=>`<i class="${dn(i)?'ok':''}${i?'':' now'}">${'SMTWTFS'[dayOff(i).getDay()]}</i>`).join('')}</div>`;
+ $('daily').innerHTML=`<b>Daily, ${LV[DL[new Date().getDay()]]}</b><small>${dn(0)?'Done. ':''}${st?st+(st>1?' days':' day')+' in a row':'Start a streak today'}</small><div class="week">${[-4,-3,-2,-1,0].map(i=>`<i class="${dn(i)?'ok':''}${i?'':' now'}">${'SMTWTFS'[dayOff(i).getDay()]}</i>`).join('')}</div>`;
  $('daily').onclick=()=>open('d-'+td);
  $('tabs').innerHTML=ALB.map(a=>`<button role="tab" aria-selected="${a===album}" data-a="${a}">${a}</button>`).join('');
  const L=PUZZLES.filter(p=>p.a===album);
- $('list').innerHTML=[5,10,15,20].map(n=>{const q=L.filter(p=>p.n===n);return q.length?`<div class="sec"><h2>${n} × ${n}</h2><span>${n===20?'Roomiest unfolded, ':''}${q.filter(p=>S.g[p.id]?.d).length} of ${q.length} solved</span></div><div class="grid">${q.map(p=>{const r=S.g[p.id],part=r&&!r.d&&r.s?.includes('1');return`<button data-p="${p.id}" class="${r?.d?'done':part?'part':''}" aria-label="${r?.d?esc(p.t)+', solved':`Puzzle ${p.no}, ${n} by ${n}`+(part?', started':'')}">${r?.d||part?'<canvas></canvas>':p.no}</button>`}).join('')}</div>`:''}).join('');
+ $('list').innerHTML=LV.map((name,l)=>{const q=L.filter(p=>p.l===l);return q.length?`<div class="sec"><h2>${name}</h2><span>${q.filter(p=>S.g[p.id]?.d).length} of ${q.length} solved</span></div><div class="grid">${q.map(p=>{const r=S.g[p.id],part=r&&!r.d&&r.s?.includes('1');return`<button data-p="${p.id}" class="${r?.d?'done':part?'part':''}" aria-label="${r?.d?esc(p.t)+', solved':`Puzzle ${p.no}, ${name}, ${p.n} by ${p.n}`+(part?', started':'')}">${r?.d||part?'<canvas></canvas>':`<span>${p.no}<small>${p.n} × ${p.n}</small></span>`}</button>`}).join('')}</div>`:''}).join('');
  document.querySelectorAll('#list canvas').forEach(c=>{const p=getP(c.parentNode.dataset.p),r=S.g[p.id];paint(c,p,r,r.d)});
 };
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=$('tabs').scrollLeft;S.a=album=b.dataset.a;local();home();$('tabs').scrollLeft=x;$('tabs').querySelector('[aria-selected=true]').scrollIntoView({block:'nearest',inline:'nearest'})};
-$('list').onclick=e=>{const b=e.target.closest('[data-p]');if(b)open(b.dataset.p)};
+$('list').onclick=e=>{const b=e.target.closest('[data-p]');if(b){S.lv=getP(b.dataset.p).l;open(b.dataset.p)}};
+$('elv').innerHTML=LV.map((x,i)=>`<option value="${i}">${x}</option>`).join('');$('elv').value=S.el??2;$('elv').onchange=()=>{S.el=+$('elv').value;local()};
 $('sizes').innerHTML=[5,10,15,20].map(n=>`<button data-n="${n}" aria-label="Endless ${n} by ${n}">${n}</button>`).join('');
-const endless=n=>{for(const k in S.g)if(/^e-/.test(k)&&!S.g[k].d&&k!==S.last){delete S.g[k];col?.doc(k).delete().catch(()=>{})}open(`e-${n}-${Date.now().toString(36)}`)};
+const endless=n=>{for(const k in S.g)if(/^e-/.test(k)&&!S.g[k].d&&k!==S.last){delete S.g[k];col?.doc(k).delete().catch(()=>{})}open(`e-${n}-L${+$('elv').value}-${Date.now().toString(36)}`)};
 $('sizes').onclick=e=>{const n=e.target.dataset.n;if(n)endless(+n)};
 
 /* ---------- game ---------- */
@@ -78,16 +85,16 @@ const judge=(cl,ln)=>{const n=ln.length,ok=cl.map(()=>false);if(same(clueOf(ln),
 const refresh=()=>{const c=cur;c.J=[c.p.R.map((x,i)=>judge(x,lineOf(0,i))),c.p.C.map((x,i)=>judge(x,lineOf(1,i)))];
  const need=c.p.sol.reduce((a,b)=>a+b),f=c.g.filter(v=>v===1).length;$('prog').textContent=f?`${f} of ${need} tiles filled`:'Start with the biggest numbers: they have the least room to move.';
  paint($('mini'),{n:c.n,col:Array.from(c.g,v=>v===1?'#fff':null)},null,true);$('undo').disabled=!c.un.length;$('redo').disabled=!c.re.length};
-const keep=()=>{const c=cur,r=S.g[c.p.id]||(S.g[c.p.id]={});r.s=c.over?'':Array.from(c.g).join('');r.t=Math.round(c.t);r.h=c.h;put(c.p.id)};
+const keep=()=>{const c=cur,r=S.g[c.p.id]||(S.g[c.p.id]={});r.s=c.over?'':Array.from(c.g).join('');r.t=Math.round(c.t);r.h=c.h;r.v=2;put(c.p.id)};
 
-const open=id=>{const p=getP(id);if(!p)return;const r=S.g[id],n=p.n,go=r&&!r.d&&r.s?.length===n*n;
+const open=id=>{const p=getP(id);if(!p)return;const r=S.g[id],n=p.n,go=r&&!r.d&&r.s?.length===n*n&&(p.no||r.v===2);
  cur={p,n,g:Uint8Array.from(go?r.s:Array(n*n).fill(0)),t:go?r.t||0:0,h:go?r.h||0:0,un:[],re:[],over:false};if(!go&&O.cross)for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(!p.R[i].length||!p.C[j].length)cur.g[i*n+j]=2;
  S.last=id;local();tipd=null;kb=null;stroke=null;winAt=0;anim.clear();
  $('name').textContent=label(p);$('home').hidden=true;$('game').hidden=false;$('game').classList.remove('over');$('won').hidden=true;tip();pick(1);clock();refresh();theme();size();
- cv.setAttribute('aria-label',`${n} by ${n} board. Arrow keys move, space fills, X crosses, Z undoes, H gives a hint.`)};
+ cv.setAttribute('aria-label',`${n} by ${n} board, ${LV[p.l]}. Arrow keys move, space fills, X crosses, Z undoes, H gives a hint.`)};
 const leave=()=>{if(cur&&!cur.over&&cur.g.includes(1))keep();cur=null;tip();$('game').hidden=true;$('home').hidden=false;size();home();flush();swap()};
 $('back').onclick=leave;
-const clock=()=>{if(cur)$('sub').textContent=`${cur.n} × ${cur.n}`+(O.clock?`, ${fmt(cur.t)}`:'')};
+const clock=()=>{if(cur)$('sub').textContent=LV[cur.p.l]+(O.clock?`, ${fmt(cur.t)}`:'')};
 setInterval(()=>{if(cur&&!cur.over&&!document.hidden&&!document.querySelector('dialog[open]')){cur.t++;clock()}},1000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(cur&&!cur.over&&cur.g.includes(1))keep();flush()}});
 const pick=t=>{tool=t;$('tf').setAttribute('aria-pressed',t===1);$('tx').setAttribute('aria-pressed',t===2)};
@@ -97,7 +104,7 @@ $('tf').onclick=()=>pick(1);$('tx').onclick=()=>pick(2);
 // Installed on an iPhone Duo, the page is often told it is shorter than the screen after a rotation or an app switch,
 // and screen.width/height can describe the other display. The width is right, and each display has fixed proportions
 // (inner 2670 x 1878 px, outer 2034 x 1398 px), so the true height follows from the width.
-const VER=8,INNER=2670/1878,OUTER=2034/1398,root=document.documentElement,app=()=>navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;
+const VER=9,INNER=2670/1878,OUTER=2034/1398,root=document.documentElement,app=()=>navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;
 const duo=()=>{const r=Math.max(screen.width,screen.height)/Math.min(screen.width,screen.height);return Math.abs(r-INNER)<.01||Math.abs(r-OUTER)<.01};
 const tall=()=>{const w=innerWidth,h=innerHeight;let full=h;
  if(app()&&duo()){const r=Math.min(w,h)<500?OUTER:INNER,x=Math.round(w>h?w/r:w*r);if(x-h>20&&x-h<=170)full=x}
@@ -144,7 +151,7 @@ const draw=()=>{raf=0;if(!cur||!L)return;const {c,f,gw,gh,w,h,d}=L,n=cur.n,now=p
  for(let i=0;i<n*n;i++){const X=i%n,Y=i/n|0;let v=g[i];if(stroke&&stroke.set.has(i))v=stroke.to;
   const l=X%5===0&&X?five:.7,t=Y%5===0&&Y?five:.7,x=gw+X*c+l,y=gh+Y*c+t,W=c-l-(X%5===4&&X<n-1?five:.7),H=c-t-(Y%5===4&&Y<n-1?five:.7);
   if(cur.over){const e=(now-winAt-(X+Y)*(620/n))/260,k=calm.matches?1:Math.max(0,Math.min(1,e));if(k<1)more=true;
-   ctx.fillStyle=v===1&&k<.5?T.fill:k<.5?T.tile:p.col[i]||T.tile;const s=Math.abs(Math.cos(k*Math.PI));rr(x+W*(1-s)/2,y,Math.max(.1,W*s),H,r);ctx.fill();
+   ctx.fillStyle=v===1&&k<.5?T.fill:k<.5?T.tile:p.col[i]||'#f4fafb';const s=Math.abs(Math.cos(k*Math.PI));rr(x+W*(1-s)/2,y,Math.max(.1,W*s),H,r);ctx.fill();
    ctx.fillStyle='#ffffff2e';rr(x+W*(1-s)/2,y,Math.max(.1,W*s),H*.2,r);ctx.fill();continue}
   ctx.fillStyle=v===2||hot&&(hot[0]===Y||hot[1]===X)?T.tile2:T.tile;rr(x,y,W,H,r);ctx.fill();
   let s=1;const a=anim.get(i);if(a!==undefined){s=(now-a)/130;if(s>=1||calm.matches){anim.delete(i);s=1}else{more=true;s=.55+.45*Math.sin(s*Math.PI*.62)/.93}}
@@ -201,6 +208,8 @@ const hint=()=>{if(!cur||cur.over)return;const {n,g,p}=cur,wrong=[];g.forEach((v
    else if(blank){msg=`In ${w.toLowerCase()}, slide the ${big} from end to end: these tiles are covered every time.`;sc=60+at.size/n}
    else{msg=`Look at ${w.toLowerCase()}. With what’s placed, these tiles can only go one way.`;sc=30+at.size/n}
    if(!best||sc>best.sc)best={sc,q,i,at,msg,act:'Place'}}
+  if(!best){const f=findProbe(Uint8Array.from(g),n,p.R,p.C,60);if(f){const y=f.i/n|0,x=f.i%n;best={q:-1,i:-1,at:new Map([[f.i,f.v]]),act:'Place',msg:`No single line helps, so try a “what if” at row ${y+1}, column ${x+1}. ${f.v===1?'Crossing it out':'Filling it'} soon leaves a line that can’t work, so it must be ${f.v===1?'filled':'empty'}.`}}
+   else{const i=g.findIndex(v=>!v),v=p.sol[i]?1:2;best={q:-1,i:-1,at:new Map([[i,v]]),act:'Place',msg:`Row ${(i/n|0)+1}, column ${i%n+1} is ${v===1?'filled':'empty'}.`}}}
   tipd=best}
  tip();soon()};
 const tip=()=>{const t=$('tip');t.hidden=!tipd;B.classList.toggle('tip',!!tipd);if(!tipd)return;t.innerHTML=`<p>${esc(tipd.msg)}</p><button class="big">${tipd.act}</button><button class="ic" aria-label="Dismiss hint">${I.x}</button>`;

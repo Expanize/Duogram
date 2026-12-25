@@ -53,6 +53,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stro
 .week{display:flex;gap:4px;margin-top:9px}
 .week i{flex:1;height:22px;border-radius:5px;background:#ffffff24;font:500 13px/22px Rubik,sans-serif;text-align:center;color:var(--soft)}
 .week i.ok{background:#fff;color:#065a72;font-weight:700}.week i.now{box-shadow:0 0 0 2px var(--hot)}
+#lv{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:-6px -4px -4px 0}#elv{font:500 16px Rubik,sans-serif;height:36px;border:0;border-radius:8px;background:#ffffff24;color:#fff;padding:0 6px}#elv option{color:#0a2a40;background:#fff}
 .sizes{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:6px}
 .sizes button{height:44px;border-radius:8px;background:#ffffff24;font-weight:700}
 .sizes button:active{background:#fff;color:#065a72}
@@ -65,6 +66,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stro
 .sec h2{font-size:18px;font-weight:700}.sec span{font-size:14px;color:var(--dim)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:9px}
 .grid button{aspect-ratio:1;border-radius:11px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line),0 2px 0 var(--line);display:grid;place-items:center;font-size:22px;font-weight:700;color:var(--dim);padding:7px;position:relative}
+.grid small{display:block;font-size:13px;font-weight:500;line-height:1.2}.grid span{line-height:1.1;text-align:center}
 .grid button:active{transform:translateY(2px)}
 .grid button.done{background:light-dark(#fff,#d9f1f5)}
 .grid canvas{width:100%;height:100%;image-rendering:pixelated}
@@ -151,10 +153,10 @@ dialog .ex{display:flex;gap:4px;align-items:center;margin:9px 0 4px;font-weight:
   <div class="top"><h1>Duogram</h1><button class="ic" id="bhow" aria-label="How to play"></button><button class="ic" id="bset" aria-label="Settings"></button></div>
   <canvas id="hero" role="img" aria-label="A red crab made of coloured tiles on the pool floor"></canvas>
   <button id="go"></button>
-  <div class="duo"><button id="daily"></button><div><b>Endless</b><small>A fresh board, any size</small><div class="sizes" id="sizes"></div></div></div>
+  <div class="duo"><button id="daily"></button><div><label id="lv"><b>Endless</b><select id="elv" aria-label="Endless difficulty"></select></label><small>A fresh board, any size</small><div class="sizes" id="sizes"></div></div></div>
  </section>
  <section id="deck"><div id="tabs" role="tablist" aria-label="Albums"></div><div id="list"></div>
- <p class="note">Every board can be solved by logic alone. Pictures adapted from Microsoft Fluent Emoji (MIT licence).</p></section>
+ <p class="note">Every board has one solution, and you never have to guess. Pictures adapted from Microsoft Fluent Emoji (MIT licence).</p></section>
 </main>
 <main id="game" class="view water" hidden><div class="ripple"></div>
  <div id="head"><button class="ic" id="back" aria-label="Back to albums"></button><div><b id="name"></b><small id="sub"></small></div><button class="ic" id="gset" aria-label="Settings"></button></div>
@@ -174,6 +176,7 @@ dialog .ex{display:flex;gap:4px;align-items:center;margin:9px 0 4px;font-weight:
  <div class="ex"><b>3 1</b><i class="f"></i><i class="f"></i><i class="f"></i><i>×</i><i class="f"></i></div>
  <p>Drag to paint a whole run; the bubble counts tiles as you go. Switch to Cross for tiles you know are empty. Touch a painted tile with the same tool to clear it.</p>
  <p>A number fades once its run is placed. If a row or column turns coral, something in it can’t be right.</p>
+ <p>Hard boards give you little at first, so you’ll work back and forth between rows and columns. Some Expert boards also need a “what if”: imagine a tile filled, follow it, and rule it out if a line breaks.</p>
  <p>Stuck? Hint shows you the next line to look at and why, then lets you place it.</p>
  <p>Unfold your iPhone Duo for a two-page layout: board on one side, tools under your other thumb. Playing it partly folded? Turn on Keep boards off the fold in Settings.</p>
  <div class="row"><button class="big" id="try">Try a 5 × 5</button></div></dialog>
