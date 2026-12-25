@@ -97,7 +97,7 @@ $('tf').onclick=()=>pick(1);$('tx').onclick=()=>pick(2);
 // Installed on an iPhone Duo, the page is often told it is shorter than the screen after a rotation or an app switch,
 // and screen.width/height can describe the other display. The width is right, and each display has fixed proportions
 // (inner 2670 x 1878 px, outer 2034 x 1398 px), so the true height follows from the width.
-const VER=6,INNER=2670/1878,OUTER=2034/1398,root=document.documentElement,app=()=>navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;
+const VER=7,INNER=2670/1878,OUTER=2034/1398,root=document.documentElement,app=()=>navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;
 const duo=()=>{const r=Math.max(screen.width,screen.height)/Math.min(screen.width,screen.height);return Math.abs(r-INNER)<.01||Math.abs(r-OUTER)<.01};
 const tall=()=>{const w=innerWidth,h=innerHeight;let full=h;
  if(app()&&duo()){const r=Math.min(w,h)<500?OUTER:INNER,x=Math.round(w>h?w/r:w*r);if(x-h>20&&x-h<=170)full=x}
@@ -105,17 +105,20 @@ const tall=()=>{const w=innerWidth,h=innerHeight;let full=h;
  if(root.style.height!==v){root.style.height=B.style.height=v;B.style.setProperty('--h',v||'100vh')}
  if(scrollY||scrollX)scrollTo(0,0)};
 addEventListener('scroll',()=>{if(root.classList.contains('short')&&(scrollY||scrollX))scrollTo(0,0)});
-const size=()=>{tall();const W=B.clientWidth,H=B.clientHeight,spread=W>=700&&W/H>1.1,small=cur&&(cur.n<=10||O.off);
- B.className=(spread?'spread':'stack')+(O.left?' lefty':'')+(tipd?' tip':'')+(cur&&!spread&&W>=560&&H>=780&&small?' tabletop':'');
+// Flat, the fold is just more screen. Partly folded (or when the player asks), the board keeps to one side of it.
+// Safari 27.1 reports the posture only behind a feature flag; elsewhere this query simply never matches.
+const bent=matchMedia('(device-posture: folded)');bent.addEventListener('change',()=>size());
+const size=()=>{tall();const W=B.clientWidth,H=B.clientHeight,spread=W>=700&&W/H>1.1,aside=cur&&(O.off||bent.matches);
+ B.className=(spread?'spread':'stack')+(O.left?' lefty':'')+(tipd?' tip':'')+(cur&&!spread&&W>=560&&H>=780&&aside?' tabletop':'');
  if(!cur){hero();return}
  if(spread){const st=getComputedStyle($('game')),pl=parseFloat(st.paddingLeft),pr=parseFloat(st.paddingRight),room=W-pl-pr-GAP;
-  // Small boards stop at the real middle of the screen, where the fold is. Big ones grow to the full height,
-  // and the tools take what is left, never less than SIDE.
-  const half=W/2-(O.left?pr:pl)-6,max=small?half:Math.min(room-SIDE,W*.74);
-  $('game').style.setProperty('--split',(small||cur.over?max:Math.max(half,Math.min(max,measure(max,$('host').clientHeight).w+8)))+'px')}
+  // Kept aside, a board stops at the real middle of the screen, where the fold is. Otherwise it grows to the
+  // full height and the tools take what is left, never less than SIDE.
+  const half=W/2-(O.left?pr:pl)-6,max=aside?half:Math.min(room-SIDE,W*.74);
+  $('game').style.setProperty('--split',(aside||cur.over?max:Math.max(half,Math.min(max,measure(max,$('host').clientHeight).w+8)))+'px')}
  fit()};
 const GAP=16,SIDE=196;
-const measure=(W,H)=>{const n=cur.n,{R,C}=cur.p;let c=78,f,gw=0,gh=0;const w=(l,f)=>l.reduce((s,v)=>s+(v>9?1.28:.68)*f+f*.36,0);
+const measure=(W,H)=>{const n=cur.n,{R,C}=cur.p;let c=92,f,gw=0,gh=0;const w=(l,f)=>l.reduce((s,v)=>s+(v>9?1.28:.68)*f+f*.36,0);
  for(;c>8;c-=.5){f=Math.max(11,Math.min(22,c*.55));gw=Math.round(Math.max(...R.map(l=>w(l,f)),f*1.5)+10)+4;gh=Math.round(Math.max(...C.map(l=>l.length),1)*f*1.16+10)+4;if(c*n+gw+4<=W&&c*n+gh+4<=H)break}
  return{c,f,gw,gh,w:gw+c*n+4,h:gh+c*n+4}};
 const fit=()=>{const W=$('host').clientWidth,H=$('host').clientHeight,n=cur.n;if(!W||!H)return;
@@ -210,7 +213,7 @@ const win=()=>{const c=cur,p=c.p,r=S.g[p.id]||(S.g[p.id]={}),first=!r.d,old=r.b;
  const [a,b]=$('won').querySelectorAll('button');a.onclick=()=>p.a==='Endless'?endless(p.n):nx?open(nx.id):leave();b.onclick=leave;$('won').hidden=false;$('game').classList.add('over');if(p.no){S.a=album=nx?.a||p.a;local()}$('say').textContent=`Solved. ${p.t}`;size()};
 
 /* settings */
-$('opts').innerHTML=[['cross','Cross out finished lines','Fills in the empties once a line’s runs are placed'],['warn','Flag impossible lines','Turns a clue coral when it can no longer work'],['off','Keep every board off the fold','Big boards normally spread across it for larger tiles'],['left','Board on the right','For using the tools with your left thumb when unfolded'],['clock','Show the clock',''],['sound','Sound','']].map(([k,a,b])=>`<label class="sw"><span>${a}${b?`<small>${b}</small>`:''}</span><input type="checkbox" role="switch" id="o-${k}" ${O[k]?'checked':''}></label>`).join('');
+$('opts').innerHTML=[['cross','Cross out finished lines','Fills in the empties once a line’s runs are placed'],['warn','Flag impossible lines','Turns a clue coral when it can no longer work'],['off','Keep boards off the fold','For playing with your iPhone partly folded'],['left','Board on the right','For using the tools with your left thumb when unfolded'],['clock','Show the clock',''],['sound','Sound','']].map(([k,a,b])=>`<label class="sw"><span>${a}${b?`<small>${b}</small>`:''}</span><input type="checkbox" role="switch" id="o-${k}" ${O[k]?'checked':''}></label>`).join('');
 $('opts').onchange=e=>{O[e.target.id.slice(2)]=e.target.checked;local();if(cur)clock();size()};
 $('bset').onclick=$('gset').onclick=()=>{$('gamerow').hidden=!cur||cur.over;$('ver').textContent=`Version ${VER}. Page ${innerWidth} × ${innerHeight}, drawn ${B.clientHeight}, screen ${screen.width} × ${screen.height}`;$('set').showModal()};$('bhow').onclick=()=>$('how').showModal();
 $('reset').onclick=()=>{$('set').close();const m=[];cur.g.forEach((v,i)=>{if(v)m.push([i,0])});apply(m)};

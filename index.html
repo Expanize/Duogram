@@ -101,7 +101,9 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stro
 .stack.tip #tools{display:none}
 #game.over #tools,#game.over #tip,#game.over #info{display:none!important}
 /* portrait, both halves used: board above the fold, controls below */
-.tabletop #game{grid-template-rows:auto calc(var(--h,100vh)/2 - 66px) 1fr}
+/* the clock only fills the top right corner, so the title sits beside it and the board keeps its size */
+.tabletop #game{padding-top:12px;grid-template-rows:auto calc(var(--h,100vh)/2 - 72px) 1fr}
+.tabletop #head{padding-right:min(140px,calc(env(safe-area-inset-top)*2))}
 .tabletop #side{padding-top:28px}
 .tabletop #pick{min-height:92px}.tabletop #acts .ic{height:92px;width:72px}
 /* unfolded, fold runs down the middle */
@@ -173,7 +175,7 @@ dialog .ex{display:flex;gap:4px;align-items:center;margin:9px 0 4px;font-weight:
  <p>Drag to paint a whole run; the bubble counts tiles as you go. Switch to Cross for tiles you know are empty. Touch a painted tile with the same tool to clear it.</p>
  <p>A number fades once its run is placed. If a row or column turns coral, something in it can’t be right.</p>
  <p>Stuck? Hint shows you the next line to look at and why, then lets you place it.</p>
- <p>Unfold your iPhone Duo for a two-page layout: board on one side, tools under your other thumb.</p>
+ <p>Unfold your iPhone Duo for a two-page layout: board on one side, tools under your other thumb. Playing it partly folded? Turn on Keep boards off the fold in Settings.</p>
  <div class="row"><button class="big" id="try">Try a 5 × 5</button></div></dialog>
 <script src="logic.js"></script><script src="puzzles.js"></script><script src="app.js"></script>
 </body></html>
