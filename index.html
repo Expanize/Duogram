@@ -99,7 +99,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stro
 .stack.tip #tools{display:none}
 #game.over #tools,#game.over #tip,#game.over #info{display:none!important}
 /* portrait, both halves used: board above the fold, controls below */
-.tabletop #game{grid-template-rows:auto calc(50vh - 66px) 1fr}
+.tabletop #game{grid-template-rows:auto calc(var(--h,100vh)/2 - 66px) 1fr}
 .tabletop #side{padding-top:28px}
 .tabletop #pick{min-height:92px}.tabletop #acts .ic{height:92px;width:72px}
 /* unfolded, fold runs down the middle */
@@ -174,5 +174,4 @@ dialog .ex{display:flex;gap:4px;align-items:center;margin:9px 0 4px;font-weight:
  <p>Unfold your iPhone Duo for a two-page layout: board on one side, tools under your other thumb.</p>
  <div class="row"><button class="big" id="try">Try a 5 × 5</button></div></dialog>
 <script src="logic.js"></script><script src="puzzles.js"></script><script src="app.js"></script>
-<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
 </body></html>

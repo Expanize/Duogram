@@ -85,7 +85,7 @@ const open=id=>{const p=getP(id);if(!p)return;const r=S.g[id],n=p.n,go=r&&!r.d&&
  S.last=id;local();tipd=null;kb=null;stroke=null;winAt=0;anim.clear();
  $('name').textContent=label(p);$('home').hidden=true;$('game').hidden=false;$('game').classList.remove('over');$('won').hidden=true;tip();pick(1);clock();refresh();theme();size();
  cv.setAttribute('aria-label',`${n} by ${n} board. Arrow keys move, space fills, X crosses, Z undoes, H gives a hint.`)};
-const leave=()=>{if(cur&&!cur.over&&cur.g.includes(1))keep();cur=null;tip();$('game').hidden=true;$('home').hidden=false;size();home();flush()};
+const leave=()=>{if(cur&&!cur.over&&cur.g.includes(1))keep();cur=null;tip();$('game').hidden=true;$('home').hidden=false;size();home();flush();swap()};
 $('back').onclick=leave;
 const clock=()=>{if(cur)$('sub').textContent=`${cur.n} × ${cur.n}`+(O.clock?`, ${fmt(cur.t)}`:'')};
 setInterval(()=>{if(cur&&!cur.over&&!document.hidden&&!document.querySelector('dialog[open]')){cur.t++;clock()}},1000);
@@ -94,7 +94,13 @@ const pick=t=>{tool=t;$('tf').setAttribute('aria-pressed',t===1);$('tx').setAttr
 $('tf').onclick=()=>pick(1);$('tx').onclick=()=>pick(2);
 
 /* layout: follows the shape of the screen, so folding mid-puzzle just re-flows */
-const size=()=>{const W=B.clientWidth,H=B.clientHeight,spread=W>=700&&W/H>1.1,small=cur&&(cur.n<=10||O.off);
+// Installed on iPhone, the page can come back from the background believing it is shorter than the screen.
+// If the width fills the screen, trust the screen's own height instead.
+const tall=()=>{const w=innerWidth,h=innerHeight,on=navigator.standalone||matchMedia('(display-mode:standalone)').matches,a=screen.width,b=screen.height;
+ const full=Math.abs(w-a)<2?b:Math.abs(w-b)<2?a:0,v=on&&full>=h&&full-h<=140?full+'px':'100%';
+ if(B.style.height!==v){B.style.height=v;B.style.setProperty('--h',v==='100%'?'100vh':v)}
+ if(scrollY)scrollTo(0,0)};
+const size=()=>{tall();const W=B.clientWidth,H=B.clientHeight,spread=W>=700&&W/H>1.1,small=cur&&(cur.n<=10||O.off);
  B.className=(spread?'spread':'stack')+(O.left?' lefty':'')+(tipd?' tip':'')+(cur&&!spread&&W>=560&&H>=780&&small?' tabletop':'');
  if(!cur){hero();return}
  if(spread){const st=getComputedStyle($('game')),pl=parseFloat(st.paddingLeft),pr=parseFloat(st.paddingRight),room=W-pl-pr-GAP;
@@ -215,6 +221,13 @@ const ro=new ResizeObserver(()=>size());ro.observe($('host'));ro.observe(B);
 const mo=new MutationObserver(()=>{theme();if(cur)soon();else home()});mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{theme();if(cur)soon();else home()});
 document.fonts?.ready.then(()=>{if(cur)soon()});document.fonts?.load('700 16px Rubik').then(()=>{if(cur)soon()}).catch(()=>{});
+// iOS settles its measurements a moment after the app returns, so look again.
+const wake=()=>{if(document.hidden)return;size();for(const t of[80,350,1000])setTimeout(size,t)};
+for(const e of['pageshow','resize','orientationchange'])addEventListener(e,wake);document.addEventListener('visibilitychange',wake);
+// Look for a new version on return; switch to it on the album screen, never mid-puzzle.
+let fresh=false;const swap=()=>{if(fresh&&!cur)location.reload()};
+if('serviceWorker' in navigator){const had=navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(g=>document.addEventListener('visibilitychange',()=>{if(!document.hidden)g.update().catch(()=>{})})).catch(()=>{});
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had){fresh=true;swap()}})}
 const start=d=>{theme();size();home();hero();if(d?.id&&getP(d.id))open(d.id)};
 window.claude?.hot?.snapshot(()=>{if(cur&&!cur.over&&cur.g.includes(1))keep();return{id:cur&&!cur.over?cur.p.id:null}});
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
