@@ -22,7 +22,9 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
-body{margin:0;background:var(--deep);color:var(--ink);font:16px/1.45 Rubik,ui-rounded,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--deep);color:var(--ink);font:16px/1.45 Rubik,ui-rounded,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+html{background:var(--deep);overscroll-behavior:none}
+html.short,html.short body{overflow:visible}
 button{font:inherit;font-weight:500;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 :focus-visible{outline:3px solid var(--hot);outline-offset:2px}
 h1,h2,h3,p{margin:0}
@@ -164,7 +166,7 @@ dialog .ex{display:flex;gap:4px;align-items:center;margin:9px 0 4px;font-weight:
  </div><div class="sr" id="say" aria-live="polite"></div>
 </main>
 <dialog id="set" aria-labelledby="seth"><header><h2 id="seth">Settings</h2><button class="ic x" aria-label="Close"></button></header><div id="opts"></div>
- <div class="row" id="gamerow"><button class="alt" id="reset">Clear this board</button></div></dialog>
+ <div class="row" id="gamerow"><button class="alt" id="reset">Clear this board</button></div><p class="note" id="ver"></p></dialog>
 <dialog id="how" aria-labelledby="howh"><header><h2 id="howh">How to play</h2><button class="ic x" aria-label="Close"></button></header>
  <p>Numbers tell you the runs of filled tiles in each row and column, in order, with at least one gap between runs.</p>
  <div class="ex"><b>3 1</b><i class="f"></i><i class="f"></i><i class="f"></i><i>×</i><i class="f"></i></div>
