@@ -104,11 +104,13 @@ $('tf').onclick=()=>pick(1);$('tx').onclick=()=>pick(2);
 // Installed on an iPhone Duo, the page is often told it is shorter than the screen after a rotation or an app switch,
 // and screen.width/height can describe the other display. The width is right, and each display has fixed proportions
 // (inner 2670 x 1878 px, outer 2034 x 1398 px), so the true height follows from the width.
-const VER=11,INNER=2670/1878,OUTER=2034/1398,root=document.documentElement,app=()=>navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;
+// It is pinned all the time, not only when the page looks short: iOS can shrink the page while still reporting the old
+// height, and then never says so. A pinned page can't shrink, whatever is reported.
+const VER=12,INNER=2670/1878,OUTER=2034/1398,root=document.documentElement,app=()=>navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;
 const duo=()=>{const r=Math.max(screen.width,screen.height)/Math.min(screen.width,screen.height);return Math.abs(r-INNER)<.01||Math.abs(r-OUTER)<.01};
-const tall=()=>{const w=innerWidth,h=innerHeight;let full=h;
- if(app()&&duo()){const r=Math.min(w,h)<500?OUTER:INNER,x=Math.round(w>h?w/r:w*r);if(x-h>20&&x-h<=170)full=x}
- const short=full>h,v=short?full+'px':'';root.classList.toggle('short',short);
+const tall=()=>{const w=innerWidth,h=innerHeight;let full=h,pin=false;
+ if(app()&&duo()){const r=Math.min(w,h)<500?OUTER:INNER,x=Math.round(w>h?w/r:w*r);if(x-h>-3&&x-h<=170){full=x;pin=true}}
+ const v=pin?full+'px':'';root.classList.toggle('short',pin);
  if(root.style.height!==v){root.style.height=B.style.height=v;B.style.setProperty('--h',v||'100vh')}
  if(scrollY||scrollX)scrollTo(0,0)};
 addEventListener('scroll',()=>{if(root.classList.contains('short')&&(scrollY||scrollX))scrollTo(0,0)});
@@ -218,7 +220,7 @@ const win=()=>{const c=cur,p=c.p,r=S.g[p.id]||(S.g[p.id]={}),first=!r.d,old=r.b;
 /* settings */
 $('opts').innerHTML=[['cross','Cross out finished lines','Fills in the empties once a line’s runs are placed'],['warn','Flag impossible lines','Turns a clue coral when it can no longer work'],['off','Keep boards off the fold','For playing with your iPhone partly folded'],['left','Board on the right','For using the tools with your left thumb when unfolded'],['clock','Show the clock',''],['sound','Sound','']].map(([k,a,b])=>`<label class="sw"><span>${a}${b?`<small>${b}</small>`:''}</span><input type="checkbox" role="switch" id="o-${k}" ${O[k]?'checked':''}></label>`).join('');
 $('opts').onchange=e=>{O[e.target.id.slice(2)]=e.target.checked;local();if(cur)clock();size()};
-$('bset').onclick=$('gset').onclick=()=>{$('gamerow').hidden=!cur||cur.over;$('ver').textContent=`Version ${VER}. Page ${innerWidth} × ${innerHeight}, drawn ${B.clientHeight}, screen ${screen.width} × ${screen.height}`;$('set').showModal()};$('bhow').onclick=()=>$('how').showModal();
+$('bset').onclick=$('gset').onclick=()=>{$('gamerow').hidden=!cur||cur.over;$('ver').textContent=`Version ${VER}. Page ${innerWidth} × ${innerHeight}, drawn ${B.clientHeight}, screen ${screen.width} × ${screen.height}${root.style.height?', pinned':''}`;$('set').showModal()};$('bhow').onclick=()=>$('how').showModal();
 $('reset').onclick=()=>{$('set').close();const m=[];cur.g.forEach((v,i)=>{if(v)m.push([i,0])});apply(m)};
 $('try').onclick=()=>{$('how').close();open((PUZZLES.find(p=>p.n===5&&!S.g[p.id]?.d)||PUZZLES[0]).id)};
 document.querySelectorAll('dialog').forEach(d=>d.onclick=e=>{if(e.target===d)d.close()});
@@ -235,6 +237,8 @@ const mo=new MutationObserver(()=>{theme();if(cur)soon();else home()});mo.observ
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{theme();if(cur)soon();else home()});
 document.fonts?.ready.then(()=>{if(cur)soon()});document.fonts?.load('700 16px Rubik').then(()=>{if(cur)soon()}).catch(()=>{});
 // iOS settles its measurements a moment after the app returns, so look again.
+// Last resort: look twice a second, and lay out again if any size differs from the last look. Costs nothing when all is well.
+let seen='';setInterval(()=>{if(document.hidden||stroke)return;const k=[innerWidth,innerHeight,root.clientWidth,root.clientHeight,B.clientWidth,B.clientHeight].join();if(k!==seen){size();seen=[innerWidth,innerHeight,root.clientWidth,root.clientHeight,B.clientWidth,B.clientHeight].join()}},500);
 const wake=()=>{if(document.hidden)return;size();for(const t of[80,350,1000])setTimeout(size,t);};
 for(const e of['pageshow','resize','orientationchange'])addEventListener(e,wake);document.addEventListener('visibilitychange',wake);
 // Look for a new version on return; switch to it on the album screen, never mid-puzzle.
