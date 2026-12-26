@@ -104,7 +104,7 @@ $('tf').onclick=()=>pick(1);$('tx').onclick=()=>pick(2);
 // Installed on an iPhone Duo, the page is often told it is shorter than the screen after a rotation or an app switch,
 // and screen.width/height can describe the other display. The width is right, and each display has fixed proportions
 // (inner 2670 x 1878 px, outer 2034 x 1398 px), so the true height follows from the width.
-const VER=10,INNER=2670/1878,OUTER=2034/1398,root=document.documentElement,app=()=>navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;
+const VER=11,INNER=2670/1878,OUTER=2034/1398,root=document.documentElement,app=()=>navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;
 const duo=()=>{const r=Math.max(screen.width,screen.height)/Math.min(screen.width,screen.height);return Math.abs(r-INNER)<.01||Math.abs(r-OUTER)<.01};
 const tall=()=>{const w=innerWidth,h=innerHeight;let full=h;
  if(app()&&duo()){const r=Math.min(w,h)<500?OUTER:INNER,x=Math.round(w>h?w/r:w*r);if(x-h>20&&x-h<=170)full=x}
@@ -157,7 +157,8 @@ const draw=()=>{raf=0;if(!cur||!L)return;const {c,f,gw,gh,w,h,d}=L,n=cur.n,now=p
   let s=1;const a=anim.get(i);if(a!==undefined){s=(now-a)/130;if(s>=1||calm.matches){anim.delete(i);s=1}else{more=true;s=.55+.45*Math.sin(s*Math.PI*.62)/.93}}
   if(v===1){ctx.fillStyle=T.fill;const m=W*(1-s)/2;rr(x+m,y+m,W-2*m,H-2*m,r);ctx.fill();ctx.fillStyle='#ffffff30';rr(x+m+W*.12,y+m+H*.1,(W-2*m)*.76,H*.13,H*.06);ctx.fill()}
   else if(v===2){const m=c*(.5-.17*s),a=gw+X*c,b=gh+Y*c;ctx.strokeStyle=T.mark;ctx.lineWidth=Math.max(1.6,c*.075);ctx.lineCap='round';ctx.beginPath();ctx.moveTo(a+m,b+m);ctx.lineTo(a+c-m,b+c-m);ctx.moveTo(a+c-m,b+m);ctx.lineTo(a+m,b+c-m);ctx.stroke()}
-  if(tipd&&tipd.at.has(i)){ctx.strokeStyle=T.hot;ctx.lineWidth=Math.max(2,c*.1);rr(x+1.500,y+1.500,W-3,H-3,r);ctx.stroke();if(tipd.at.get(i)===1){ctx.fillStyle=T.hot;ctx.globalAlpha=.45;ctx.fill();ctx.globalAlpha=1}}}
+  if(tipd&&tipd.at.has(i)){ctx.strokeStyle=T.hot;ctx.lineWidth=Math.max(2,c*.1);rr(x+1.500,y+1.500,W-3,H-3,r);ctx.stroke();if(tipd.at.get(i)===1){ctx.fillStyle=T.hot;ctx.globalAlpha=.45;ctx.fill();ctx.globalAlpha=1}else if(tipd.at.get(i)===2){const m=c*.33,a=gw+X*c,b=gh+Y*c;ctx.lineWidth=Math.max(1.8,c*.09);ctx.lineCap='round';ctx.beginPath();ctx.moveTo(a+m,b+m);ctx.lineTo(a+c-m,b+c-m);ctx.moveTo(a+c-m,b+m);ctx.lineTo(a+m,b+c-m);ctx.stroke()}}
+  if(tipd?.ev?.has(i)){ctx.fillStyle=T.hot;ctx.beginPath();ctx.arc(x+W/2,y+H/2,c*.15,0,7);ctx.fill()}}
  if(hot&&!stroke&&!cur.over){ctx.strokeStyle=T.hot;ctx.lineWidth=3;rr(gw+hot[1]*c+1,gh+hot[0]*c+1,c-2,c-2,r);ctx.stroke()}
  if(more)raf=requestAnimationFrame(draw)};
 const soon=()=>{if(!raf)raf=requestAnimationFrame(draw)};
@@ -199,16 +200,8 @@ addEventListener('keydown',e=>{if(!cur||cur.over||document.querySelector('dialog
 /* hints: point at the easiest next line and say why */
 const hint=()=>{if(!cur||cur.over)return;const {n,g,p}=cur,wrong=[];g.forEach((v,i)=>{if(v&&(v===1)!==(p.sol[i]===1))wrong.push(i)});cur.h++;
  if(wrong.length){tipd={q:-1,i:-1,at:new Map(wrong.map(i=>[i,0])),msg:`${wrong.length>1?`${wrong.length} tiles don’t`:'One tile doesn’t'} belong. Clear ${wrong.length>1?'them':'it'} and carry on.`,act:'Clear'};}
- else{let best=null;for(let q=0;q<2;q++)for(let i=0;i<n;i++){const l=lineOf(q,i),cl=(q?p.C:p.R)[i];if(!l.includes(0))continue;const s=solveLine(cl,l),at=new Map();s.forEach((v,j)=>{if(v!==l[j])at.set(q?j*n+i:i*n+j,v)});if(!at.size)continue;
-   const w=`${q?'Column':'Row'} ${i+1}`,sum=cl.reduce((a,b)=>a+b,0)+cl.length-1,blank=l.every(v=>!v),big=Math.max(...cl);let msg,sc;
-   if(!cl.length){msg=`${w} is 0, so every tile is empty.`;sc=100}
-   else if(same(clueOf(l),cl)){msg=`${w} already has all its runs. Cross out the rest.`;sc=95}
-   else if(blank&&sum===n){msg=cl.length>1?`${w} fits exactly one way: ${cl.join(' + ')} plus the gaps makes ${n}.`:`${w} is ${n}, so every tile is filled.`;sc=90}
-   else if(!s.includes(0)){msg=`${w} has only one arrangement left.`;sc=80+at.size/n}
-   else if(blank){msg=`In ${w.toLowerCase()}, slide the ${big} from end to end: these tiles are covered every time.`;sc=60+at.size/n}
-   else{msg=`Look at ${w.toLowerCase()}. With what’s placed, these tiles can only go one way.`;sc=30+at.size/n}
-   if(!best||sc>best.sc)best={sc,q,i,at,msg,act:'Place'}}
-  if(!best){const f=findProbe(Uint8Array.from(g),n,p.R,p.C,60);if(f){const y=f.i/n|0,x=f.i%n;best={q:-1,i:-1,at:new Map([[f.i,f.v]]),act:'Place',msg:`No single line helps, so try a “what if” at row ${y+1}, column ${x+1}. ${f.v===1?'Crossing it out':'Filling it'} soon leaves a line that can’t work, so it must be ${f.v===1?'filled':'empty'}.`}}
+ else{let best=null;for(let q=0;q<2;q++)for(let i=0;i<n;i++){const l=lineOf(q,i),cl=(q?p.C:p.R)[i];if(!l.includes(0))continue;const h=explain(cl,l,q,i);if(h&&(!best||h.sc>best.sc)){const sq=j=>q?j*n+i:i*n+j,at=new Map(h.cells.map(([j,v])=>[sq(j),v])),vs=new Set(at.values());best={sc:h.sc,q,i,at,ev:new Set(h.ev.map(sq)),msg:h.msg,act:vs.size>1?'Place':vs.has(1)?'Fill':'Cross out'}}}
+  if(!best){const f=findProbe(Uint8Array.from(g),n,p.R,p.C,60);if(f){const y=f.i/n|0,x=f.i%n;best={q:-1,i:-1,at:new Map([[f.i,f.v]]),act:f.v===1?'Fill':'Cross out',msg:`No single line helps, so try a “what if”. ${f.v===1?'Cross out':'Fill'} the outlined tile, follow what that forces, and ${f.id>=n?'column':'row'} ${f.id%n+1} can’t be finished. So it must be ${f.v===1?'filled':'empty'}.`}}
    else{const i=g.findIndex(v=>!v),v=p.sol[i]?1:2;best={q:-1,i:-1,at:new Map([[i,v]]),act:'Place',msg:`Row ${(i/n|0)+1}, column ${i%n+1} is ${v===1?'filled':'empty'}.`}}}
   tipd=best}
  tip();soon()};
